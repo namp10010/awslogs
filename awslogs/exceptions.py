@@ -14,6 +14,7 @@ class UnknownDateError(BaseAWSLogsException):
         return f"awslogs doesn't understand '{self.args[0]}' as a date."
 
 
+<<<<<<< HEAD
 class TooManyStreamsFilteredError(BaseAWSLogsException):
 
     code = 6
@@ -27,6 +28,8 @@ class TooManyStreamsFilteredError(BaseAWSLogsException):
         )
 
 
+=======
+>>>>>>> 581ef5c (Use multiple generator threads when filtering to more than 100 log streams; fixes #82)
 class NoStreamsFilteredError(BaseAWSLogsException):
 
     code = 7

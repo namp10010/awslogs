@@ -60,6 +60,18 @@ def boto3_client(
     )
 
 
+try:
+    xrange
+except NameError:
+    xrange = range  # Python 3
+
+
+try:
+    xrange
+except NameError:
+    xrange = range  # Python 3
+
+
 class AWSLogs(object):
 
     ACTIVE = 1
@@ -118,28 +130,29 @@ class AWSLogs(object):
     def list_logs(self):
         streams = []
         if self.log_stream_name != self.ALL_WILDCARD:
-            streams = list(
-                self._get_streams_from_pattern(
-                    self.log_group_name, self.log_stream_name
-                )
-            )
+            streams = list(self._get_streams_from_pattern(self.log_group_name, self.log_stream_name))
             if len(streams) > self.FILTER_LOG_EVENTS_STREAMS_LIMIT:
                 raise exceptions.TooManyStreamsFilteredError(
-                    self.log_stream_name,
-                    len(streams),
-                    self.FILTER_LOG_EVENTS_STREAMS_LIMIT,
+                     self.log_stream_name,
+                     len(streams),
+                     self.FILTER_LOG_EVENTS_STREAMS_LIMIT
                 )
             if len(streams) == 0:
                 raise exceptions.NoStreamsFilteredError(self.log_stream_name)
 
         max_stream_length = max([len(s) for s in streams]) if streams else 10
         group_length = len(self.log_group_name)
+        streams_per_generator = [
+            streams[i:i + self.FILTER_LOG_EVENTS_STREAMS_LIMIT]
+            for i in xrange(0, len(streams), self.FILTER_LOG_EVENTS_STREAMS_LIMIT)]
+
+        queue, exit = Queue(), Event()
 
         # Note: filter_log_events paginator is broken
         # ! Error during pagination: The same next token was received twice
         do_wait = object()
 
-        def generator():
+        def generator(streams):
             """Yield events into trying to deduplicate them using a lru queue.
             AWS API stands for the interleaved parameter that:
                 interleaved (boolean) -- If provided, the API will make a best
@@ -182,14 +195,17 @@ class AWSLogs(object):
                     yield do_wait
 
         def consumer():
-            for event in generator():
+            generators_left = len(streams_per_generator)
+            while not exit.is_set():
+                event = queue.get()
 
-                if event is do_wait:
-                    if self.watch:
-                        time.sleep(self.watch_interval)
-                        continue
-                    else:
-                        return
+                if event is None:
+                    # A generator has finished.
+                    generators_left -= 1
+                    if generators_left == 0:
+                        exit.set()
+                        break
+                    continue
 
                 output = []
                 if self.output_group_enabled:
@@ -246,13 +262,27 @@ class AWSLogs(object):
                         # SIGPIPE received, so exit
                         os._exit(0)
                     else:
-                        # We don't want to handle any other errors from this
-                        raise
+                        queue.put(None)
+                        break
+
+        if streams_per_generator:
+            for stream_batch in streams_per_generator:
+                # For each batch of up to 100 log streams, run a thread getting and enqueueing events.
+                g = Thread(target=generator, args=(stream_batch,))
+                g.start()
+        else:
+            g = Thread(target=generator, args=(streams,))
+            g.start()
+
+        c = Thread(target=consumer)
+        c.start()
 
         try:
-            consumer()
-        except KeyboardInterrupt:
-            print("Closing...\n")
+            while not exit.is_set():
+                time.sleep(.1)
+        except (KeyboardInterrupt, SystemExit):
+            exit.set()
+            print('Closing...\n')
             os._exit(0)
 
     def list_groups(self):
