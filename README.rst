@@ -23,6 +23,10 @@ Features
   - Aggregate all streams in a group.
   - Aggregate streams matching a regular expression.
 
+* Aggregate logs from multiple log groups.
+
+  - ``$ awslogs get --log-group /var/log/syslog /var/log/apache``
+
 * Colored output.
 * List existing groups
 
@@ -83,6 +87,10 @@ Options
 * ``awslogs get GROUP [STREAM_EXPRESSION]``: Get logs matching ``STREAM_EXPRESSION`` in ``GROUP``.
 
   - Expressions can be regular expressions or the wildcard ``ALL`` if you want any and don't want to type ``.*``.
+
+* ``awslogs get --log-group GROUP1 GROUP2 [GROUP3...]``: Get logs from multiple log groups simultaneously.
+
+  - This option allows you to aggregate and view logs from multiple log groups in a single command.
 
 **Note:** You need to provide to all these options a valid AWS region using ``--aws-region`` or ``AWS_REGION`` env variable.
 

@@ -97,6 +97,14 @@ def main(argv=None):
     )
 
     get_parser.add_argument(
+        "--log-group",
+        dest="log_groups",
+        type=str,
+        nargs="+",
+        help="Log group names",
+    )
+
+    get_parser.add_argument(
         "-f",
         "--filter-pattern",
         dest="filter_pattern",
