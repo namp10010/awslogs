@@ -6,12 +6,13 @@ install_requires = [
     "jmespath>=1.0.1",
     "termcolor>=2.4.0",
     "python-dateutil>=2.9.0",
+    "pytz",
 ]
 
 
 setup(
     name="awslogs",
-    version="0.15.0",
+    version="0.16.0-dev",
     url="https://github.com/jorgebastida/awslogs",
     license="BSD",
     author="Jorge Bastida",

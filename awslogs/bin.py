@@ -148,10 +148,11 @@ def main(argv=None):
     )
 
     get_parser.add_argument("-l",
-                            "--localtime",
-                            action='store_true',
-                            dest='output_localtime_enabled',
-                            help="Use local time zone and format instead of UTC time in timestamps")
+        "--localtime",
+        action='store_true',
+        dest='output_localtime_enabled',
+        help="Use local time zone and format instead of UTC time in timestamps"
+    )
 
     get_parser.add_argument(
         "--ingestion-time",
