@@ -89,6 +89,7 @@ class AWSLogs(object):
         self.output_localtime_enabled = kwargs.get("output_localtime_enabled")
         if self.output_localtime_enabled:
             locale.setlocale(locale.LC_TIME, "")
+            self.output_timestamp_enabled = True
         self.output_ingestion_time_enabled = kwargs.get("output_ingestion_time_enabled")
         self.start = self.parse_datetime(kwargs.get("start"))
         self.end = self.parse_datetime(kwargs.get("end"))
@@ -216,8 +217,21 @@ class AWSLogs(object):
                     )
 
                 message = event["message"]
-                if self.query is not None and message[0] == "{":
-                    parsed = json.loads(event["message"])
+                parsed = None
+                is_json = False
+
+                if message.lstrip().startswith("{"):
+                    try:
+                        parsed = json.loads(message)
+                        is_json = True
+                    except ValueError:
+                        pass
+
+                if is_json and isinstance(parsed, dict) and "ts" in parsed and self.output_timestamp_enabled:
+                    del parsed["ts"]
+                    message = json.dumps(parsed)
+
+                if self.query is not None and is_json:
                     message = self.query_expression.search(parsed)
                     if not isinstance(message, str):
                         message = json.dumps(message)
